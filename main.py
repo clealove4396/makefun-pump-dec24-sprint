@@ -80,7 +80,8 @@ def on_batch(state, batch):
         mint = e["mint"]
         if mint not in first_price:
             curve = state.curves.get(mint)
-            if curve is not None and curve.virtual_token_reserves > 0:
+            if curve is not None and curve.virtual_token_reserves > 0 \
+                    and curve.virtual_quote_reserves > 0:
                 born = curve.created_slot if curve.created_slot is not None else slot
                 first_price[mint] = (curve.virtual_quote_reserves,
                                      curve.virtual_token_reserves, born)
@@ -135,6 +136,8 @@ def on_batch(state, batch):
         # BREAKOUT_MIN_PCT/100 <= (vq/vt)/(fq/ft) <= BREAKOUT_MAX_PCT/100
         lhs = curve.virtual_quote_reserves * ft * 100
         base = fq * curve.virtual_token_reserves
+        if base <= 0:
+            continue
         if lhs < base * BREAKOUT_MIN_PCT or lhs > base * BREAKOUT_MAX_PCT:
             continue
         cap = state.max_buy_lamports(mint)
